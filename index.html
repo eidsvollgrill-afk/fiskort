@@ -376,7 +376,7 @@ roomButton.onclick = async () => {
       owner: user.user.uid,
       createdAt: Date.now()
     });
-    alert("Room code: " + code);
+    showRoom(code);
   } catch (error) {
     alert(error.message);
   } finally {
