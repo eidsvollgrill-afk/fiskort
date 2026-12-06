@@ -446,6 +446,7 @@ if (shuffleButton) {
   shuffleButton.onclick = async () => {
     shuffleButton.disabled = true;
     try {
+      const shuffledDeck = shuffleCards(createOnlineDeck());
       await set(
         ref(db, "rooms/" + code + "/shuffleCount"),
         shuffleCount + 1
