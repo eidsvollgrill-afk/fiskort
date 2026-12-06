@@ -349,6 +349,7 @@ try {
 
   onValue(ref(db, "rooms/" + code), (snapshot) => {
     const room = snapshot.val();
+        if (!room) return;
     const playerCount = 1 + Object.keys(room.players || {}).length;
 const allReady = playerCount === 4;
     const playerIds = [
@@ -359,7 +360,7 @@ const allReady = playerCount === 4;
 ];
 
 const myPlayer = playerIds.indexOf(user.user.uid);
-    if (!room) return;
+    
 
     lobby.innerHTML = `
       <h1>Private Room</h1>
