@@ -363,6 +363,46 @@ roomButton.onclick = async () => {
   const test = ref(db, "connectionTests/" + user.user.uid);
   await set(test, true);
   const result = await get(test);
+  const joinButton = document.createElement("button");
+joinButton.textContent = "Join Room";
+document.getElementById("menu").appendChild(joinButton);
+
+joinButton.onclick = async () => {
+  const code = prompt("Enter room code:");
+  if (!code) return;
+
+  const roomCode = code.trim().toLowerCase();
+
+  if (!/^[a-f0-9-]{36}$/.test(roomCode)) {
+    alert("Invalid room code");
+    return;
+  }
+
+  joinButton.disabled = true;
+
+  try {
+    for (let slot = 1; slot <= 3; slot++) {
+      try {
+        await set(
+          ref(db, "rooms/" + roomCode + "/players/" + slot),
+          user.user.uid
+        );
+        alert("You joined the room!");
+        return;
+      } catch (error) {
+        if (error.code !== "PERMISSION_DENIED") {
+          throw error;
+        }
+      }
+    }
+
+    alert("Room is full, unavailable or already joined.");
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    joinButton.disabled = false;
+  }
+};
   status.textContent = result.val() === true
     ? "Firebase connected successfully!"
     : "Connection test failed";
