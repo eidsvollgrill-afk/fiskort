@@ -1,23 +1,324 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FISKORT 2.0</title><style>body{background:#103e30;color:white;font:16px Arial;text-align:center;margin:12px}h1{color:gold}button{padding:12px;background:gold;border:0;border-radius:8px;margin:4px;font-weight:bold}#table{background:#205942;border:2px solid #b99b54;border-radius:35px;min-height:180px;padding:12px}#hand{display:flex;justify-content:center;padding:10px 0;isolation:isolate}.card{background:white;color:#111;border:1px solid #aaa;border-radius:6px;width:48px;height:75px;padding:4px;text-align:left;font-size:17px;flex-shrink:0;touch-action:manipulation}.red{color:#c21e25}#hand .card{margin:0 0 0 -23px}#hand .card:first-child{margin-left:0}.card:disabled{opacity:.55}.tap{animation:slam .35s}@keyframes slam{0%{transform:scale(1.5)}60%{transform:scale(.85)}100%{transform:scale(1)}}#played{display:flex;justify-content:center;gap:5px}small{display:block}#status{min-height:40px}</style><h1>FISKORT 2.0</h1><div id="menu"><button onclick="start()">Play Against Computer</button><button onclick="alert('Online is not ready yet')">Play Online</button></div><div id="game" hidden><p id="points"></p><p id="score"></p><p id="trump"></p><div id="table"><p>Partner</p><p>Opponent 1ããOpponent 2</p><div id="played"></div></div><p id="status"></p><div id="choices"></div><div id="hand"></div><button onclick="start()">New Game</button><button onclick="location.reload()">Main Menu</button></div><script>
-const suits=['â ','â¥','â£','â¦'], ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'], names=['You','Opponent 1','Partner','Opponent 2'], el=id=>document.getElementById(id);let hands,deck,trump,turn,trick,score,points,chooser,phase,timer,clickTimer,pending=-1,leader,attempt,signal,audio;
-function shuffle(){let d=suits.flatMap(s=>ranks.map((r,i)=>({s,r,v:i+2})));for(let i=d.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
-function start(){clearTimeout(timer);clearTimeout(clickTimer);pending=-1;points=[0,0];el('menu').hidden=true;el('game').hidden=false;let draw;do{draw=shuffle().slice(0,4);let max=Math.max(...draw.map(c=>c.v));chooser=draw.findIndex(c=>c.v===max);if(draw.filter(c=>c.v===max).length===1)break}while(true);round();el('status').textContent='Draw: '+draw.map((c,i)=>names[i]+' '+c.r+c.s).join(' | ')+' â '+names[chooser]+' chooses trump';}
-function round(){clearTimeout(timer);clearTimeout(clickTimer);pending=-1;deck=shuffle();hands=[[],[],[],[]];hands[chooser]=deck.splice(0,5);trump='';score=[0,0];trick=[];attempt=null;signal=[null,null,null,null];turn=chooser;phase='choose';el('played').innerHTML='';el('choices').innerHTML='';el('status').textContent=names[chooser]+' chooses trump';if(chooser===0)el('choices').innerHTML=suits.map(s=>`<button onclick="choose('${s}')">${s}</button>`).join('');else timer=setTimeout(()=>choose(suits.slice().sort((a,b)=>strength(b)-strength(a))[0]),1800);render()}
-function strength(s){return hands[chooser].filter(c=>c.s===s).reduce((n,c)=>n+15+c.v,0)}
-function choose(s){if(phase!=='choose')return;trump=s;for(let j=1;j<4;j++)hands[(chooser+j)%4]=deck.splice(0,5);for(let n=0;n<2;n++)for(let j=0;j<4;j++)hands[(chooser+j)%4].push(...deck.splice(0,4));el('choices').innerHTML='';phase='play';next()}
-function legal(p,c){return !trick.length||c.s===trick[0].c.s||!hands[p].some(x=>x.s===trick[0].c.s)}
-function power(c){return c.v+(c.s===trump?100:c.s===trick[0].c.s?50:-100)}
-function best(){return trick.reduce((a,b)=>power(b.c)>power(a.c)?b:a)}
-function face(c){return c.r+'<br>'+c.s}function red(c){return ['â¥','â¦'].includes(c.s)?'red':''}
-function render(){hands[0].sort((a,b)=>(a.s===trump?-1:suits.indexOf(a.s))-(b.s===trump?-1:suits.indexOf(b.s))||b.v-a.v);el('points').textContent='Points: '+points.join(' â ');el('score').textContent='Tricks: '+score.join(' â ');el('trump').textContent='Trump: '+(trump||'â');el('hand').innerHTML=hands[0].map((c,i)=>`<button class="card ${red(c)}" onclick="selectCard(${i})" ${phase!=='play'||turn!==0||!legal(0,c)?'disabled':''}>${face(c)}</button>`).join('')}
-function selectCard(i){if(phase!=='play'||turn!==0)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}if(pending===i){clearTimeout(clickTimer);pending=-1;play(0,i,true)}else{clearTimeout(clickTimer);pending=i;clickTimer=setTimeout(()=>{pending=-1;play(0,i,false)},280)}}
-function sound(){try{if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(150,audio.currentTime);o.frequency.exponentialRampToValueAtTime(45,audio.currentTime+.12);g.gain.setValueAtTime(.5,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.15);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.16)}catch(e){}}
-function play(p,i,tap=false){if(phase!=='play'||turn!==p||!hands[p][i]||!legal(p,hands[p][i]))return;let c=hands[p].splice(i,1)[0];trick.push({p,c,tap});if(tap){signal[(p+2)%4]=trick[0].c.s;sound()}el('played').innerHTML=trick.map(x=>`<div><small>${names[x.p]}</small><div class="card ${red(x.c)} ${x.tap?'tap':''}">${face(x.c)}</div></div>`).join('');if(trick.length===4){phase='wait';render();timer=setTimeout(finish,850)}else{turn=(turn+1)%4;next()}}
-function next(){phase='play';render();el('status').textContent=names[turn]+"'s turn";if(turn!==0){let p=turn;timer=setTimeout(()=>bot(p),650)}}
-function bot(p){let opts=hands[p].map((c,i)=>({c,i})).filter(x=>legal(p,x.c));opts.sort((a,b)=>a.c.v-b.c.v);let x=opts[0],tap=false;if(!trick.length){let wanted=signal[p];signal[p]=null;x=opts.filter(x=>x.c.s===wanted).pop()||opts[opts.length-1]}else{let w=best();if(w.p%2!==p%2)x=opts.find(x=>power(x.c)>power(w.c))||x;else{let s=trick[0].c.s,remaining=hands[p].filter(c=>c!==x.c);tap=remaining.some(c=>c.s===s&&c.v>=13)||(!remaining.some(c=>c.s===s)&&s!==trump&&remaining.some(c=>c.s===trump))}}play(p,x.i,tap)}
-function finish(){let w=best();turn=w.p;let team=w.p%2;score[team]++;trick=[];el('played').innerHTML='';if(attempt!==null){if(team!==attempt){end(attempt===leader?0:13);return}if(score[0]+score[1]===13){end(attempt===leader?13:0);return}}else if(score[team]===7){if(score[1-team]>0){leader=team;end(0);return}leader=team;decision(leader);return}next()}
-function decision(team){phase='decision';render();el('status').textContent=(team===0?'Your team':'Opponents')+' â continue after 7â0?';if(team===0)el('choices').innerHTML='<button onclick="decide(0,true)">Continue</button><button onclick="decide(0,false)">Stop</button>';else timer=setTimeout(()=>decide(team,hands[team].filter(c=>c.v>=13||c.s===trump).length>=4),1200)}
-function decide(team,yes){if(phase!=='decision')return;el('choices').innerHTML='';if(yes){attempt=team;next()}else if(team===leader)decision(1-leader);else end(7)}
-function end(result){phase='end';let award=result===0?0:result===7?(chooser%2===leader?1:72):(chooser%2===leader?2:85);points[leader]+=award;el('status').textContent=(result?result+'â0 awarded':'No points')+' | +'+award+' points';el('choices').innerHTML='<button onclick="nextRound()">Next Round</button>';render()}
-function nextRound(){if(phase!=='end')return;chooser=chooser%2===leader?chooser:(chooser+1)%4;round()}
-</script></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FISKORT 2.1</title>
+<style>
+body{background:#103e30;color:white;font:16px Arial;text-align:center;margin:12px}
+h1{color:gold}
+button{padding:12px;background:gold;color:#103e30;border:0;border-radius:8px;margin:4px;font-weight:bold}
+#table{background:#205942;border:2px solid #b99b54;border-radius:35px;min-height:180px;padding:12px}
+#hand{display:flex;justify-content:safe center;padding:10px 0;overflow-x:auto}
+.card{background:white;color:#111;border:1px solid #aaa;border-radius:6px;width:48px;height:75px;padding:4px;text-align:left;font-size:17px;flex-shrink:0;touch-action:manipulation}
+.red{color:#c21e25}
+#hand .card{margin:0 0 0 -23px}
+#hand .card:first-child{margin-left:0}
+.card:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+.tap{animation:slam .35s}
+@keyframes slam{
+0%{transform:scale(1.5)}
+60%{transform:scale(.85)}
+100%{transform:scale(1)}
+}
+#played{display:flex;justify-content:center;gap:5px}
+small{display:block}
+</style>
+</head>
+<body>
+<h1>FISKORT 2.1</h1>
+<div id="menu">
+<button onclick="initAudio();start()">Play Against Computer</button>
+<button onclick="alert('Online coming soon')">Play Online</button>
+</div>
+<div id="game" hidden>
+<p id="points"></p>
+<p id="score"></p>
+<p id="trump"></p>
+<div id="table">
+<p>Partner</p>
+<p>Opponent 1 &nbsp; Opponent 2</p>
+<div id="played"></div>
+</div>
+<p id="status"></p>
+<div id="choices"></div>
+<div id="hand"></div>
+<p>Double tap a card to signal</p>
+<button onclick="start()">New Game</button>
+<button onclick="location.reload()">Main Menu</button>
+</div>
+<script>
+const suits=['\u2660','\u2665','\u2663','\u2666'];
+const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const names=['You','Opponent 1','Partner','Opponent 2'];
+const el=id=>document.getElementById(id);
+let hands,deck,trump,turn,trick,score,points,chooser,phase,timer,clickTimer,leader,attempt,signal,audio;
+let pending=-1;
+
+function shuffle(){
+let d=suits.flatMap(s=>ranks.map((r,i)=>({s,r,v:i+2})));
+for(let i=d.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[d[i],d[j]]=[d[j],d[i]];
+}
+return d;
+}
+
+function start(){
+clearTimeout(timer);
+clearTimeout(clickTimer);
+pending=-1;
+points=[0,0];
+el('menu').hidden=true;
+el('game').hidden=false;
+let draw;
+do{
+draw=shuffle().slice(0,4);
+let max=Math.max(...draw.map(c=>c.v));
+chooser=draw.findIndex(c=>c.v===max);
+if(draw.filter(c=>c.v===max).length===1)break;
+}while(true);
+round();
+el('status').textContent='Draw: '+draw.map((c,i)=>names[i]+' '+c.r+c.s).join(' | ')+' - '+names[chooser]+' chooses trump';
+}
+
+function round(){
+clearTimeout(timer);
+clearTimeout(clickTimer);
+pending=-1;
+deck=shuffle();
+hands=[[],[],[],[]];
+hands[chooser]=deck.splice(0,5);
+trump='';
+score=[0,0];
+trick=[];
+attempt=null;
+signal=[null,null,null,null];
+turn=chooser;
+phase='choose';
+el('played').innerHTML='';
+el('choices').innerHTML='';
+el('status').textContent=names[chooser]+' chooses trump';
+if(chooser===0){
+el('choices').innerHTML=suits.map(s=>`<button onclick="choose('${s}')">${s}</button>`).join('');
+}else{
+timer=setTimeout(()=>choose(suits.slice().sort((a,b)=>strength(b)-strength(a))[0]),1800);
+}
+render();
+}
+
+function strength(s){
+return hands[chooser].filter(c=>c.s===s).reduce((n,c)=>n+15+c.v,0);
+}
+
+function choose(s){
+if(phase!=='choose')return;
+trump=s;
+for(let j=1;j<4;j++){
+hands[(chooser+j)%4]=deck.splice(0,5);
+}
+for(let n=0;n<2;n++){
+for(let j=0;j<4;j++){
+hands[(chooser+j)%4].push(...deck.splice(0,4));
+}
+}
+el('choices').innerHTML='';
+next();
+}
+
+function legal(p,c){
+return !trick.length||c.s===trick[0].c.s||!hands[p].some(x=>x.s===trick[0].c.s);
+}
+
+function power(c){
+return c.v+(c.s===trump?100:c.s===trick[0].c.s?50:-100);
+}
+
+function best(){
+return trick.reduce((a,b)=>power(b.c)>power(a.c)?b:a);
+}
+
+function red(c){
+return ['\u2665','\u2666'].includes(c.s)?'red':'';
+}
+
+function face(c){
+return c.r+'<br>'+c.s;
+}
+
+function render(){
+hands[0].sort((a,b)=>
+(a.s===trump?-1:suits.indexOf(a.s))-
+(b.s===trump?-1:suits.indexOf(b.s))||
+b.v-a.v);
+el('points').textContent='Points: '+points.join(' - ');
+el('score').textContent='Tricks: '+score.join(' - ');
+el('trump').textContent='Trump: '+(trump||'-');
+el('hand').innerHTML=hands[0].map((c,i)=>
+`<button class="card ${red(c)}" onclick="selectCard(${i})" ${phase!=='play'||turn!==0||!legal(0,c)?'disabled':''}>${face(c)}</button>`).join('');
+}
+
+function initAudio(){
+try{
+audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+audio.resume();
+}catch(e){}
+}
+
+function selectCard(i){
+if(phase!=='play'||turn!==0)return;
+initAudio();
+if(pending===i){
+clearTimeout(clickTimer);
+pending=-1;
+play(0,i,true);
+}else{
+clearTimeout(clickTimer);
+pending=i;
+clickTimer=setTimeout(()=>{
+pending=-1;
+play(0,i,false);
+},280);
+}
+}
+
+function sound(){
+try{
+if(!audio)return;
+let o=audio.createOscillator();
+let g=audio.createGain();
+o.frequency.setValueAtTime(150,audio.currentTime);
+o.frequency.exponentialRampToValueAtTime(45,audio.currentTime+.12);
+g.gain.setValueAtTime(.5,audio.currentTime);
+g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.15);
+o.connect(g);
+g.connect(audio.destination);
+o.start();
+o.stop(audio.currentTime+.16);
+}catch(e){}
+}
+
+function play(p,i,tap=false){
+if(phase!=='play'||turn!==p||!hands[p][i]||!legal(p,hands[p][i]))return;
+let c=hands[p].splice(i,1)[0];
+trick.push({p,c,tap});
+if(tap){
+signal[(p+2)%4]=trick[0].c.s;
+sound();
+}
+el('played').innerHTML=trick.map(x=>
+`<div><small>${names[x.p]}</small><div class="card ${red(x.c)} ${x.tap?'tap':''}">${face(x.c)}</div></div>`).join('');
+if(trick.length===4){
+phase='wait';
+render();
+timer=setTimeout(finish,850);
+}else{
+turn=(turn+1)%4;
+next();
+}
+}
+
+function next(){
+phase='play';
+render();
+el('status').textContent=names[turn]+"'s turn";
+if(turn!==0){
+let p=turn;
+timer=setTimeout(()=>bot(p),650);
+}
+}
+
+function bot(p){
+let opts=hands[p].map((c,i)=>({c,i})).filter(x=>legal(p,x.c));
+opts.sort((a,b)=>a.c.v-b.c.v);
+let x=opts[0],tap=false;
+if(!trick.length){
+let wanted=signal[p];
+signal[p]=null;
+x=opts.filter(x=>x.c.s===wanted).pop()||opts[opts.length-1];
+}else{
+let w=best();
+if(w.p%2!==p%2){
+x=opts.find(x=>power(x.c)>power(w.c))||x;
+}else{
+let s=trick[0].c.s;
+let remaining=hands[p].filter(c=>c!==x.c);
+tap=remaining.some(c=>c.s===s&&c.v>=13)||
+(!remaining.some(c=>c.s===s)&&s!==trump&&remaining.some(c=>c.s===trump));
+}
+}
+play(p,x.i,tap);
+}
+
+function finish(){
+let w=best();
+turn=w.p;
+let team=w.p%2;
+score[team]++;
+trick=[];
+el('played').innerHTML='';
+if(attempt!==null){
+if(team!==attempt){
+end(attempt===leader?0:13);
+return;
+}
+if(score[0]+score[1]===13){
+end(attempt===leader?13:0);
+return;
+}
+}else if(score[team]===7){
+if(score[1-team]>0){
+leader=team;
+end(0);
+return;
+}
+leader=team;
+decision(leader);
+return;
+}
+next();
+}
+
+function decision(team){
+phase='decision';
+render();
+el('status').textContent=(team===0?'Your team':'Opponents')+' - continue after 7-0?';
+if(team===0){
+el('choices').innerHTML='<button onclick="decide(0,true)">Continue</button><button onclick="decide(0,false)">Stop</button>';
+}else{
+timer=setTimeout(()=>decide(team,hands[1].concat(hands[3]).filter(c=>c.v>=13||c.s===trump).length>=4),1200);
+}
+}
+
+function decide(team,yes){
+if(phase!=='decision')return;
+el('choices').innerHTML='';
+if(yes){
+attempt=team;
+next();
+}else if(team===leader){
+decision(1-leader);
+}else{
+end(7);
+}
+}
+
+function end(result){
+phase='end';
+let award=result===0?0:
+result===7?(chooser%2===leader?1:72):
+(chooser%2===leader?2:85);
+points[leader]+=award;
+el('status').textContent=(result?result+'-0 awarded':'No points')+' | +'+award+' points';
+el('choices').innerHTML='<button onclick="nextRound()">Next Round</button>';
+render();
+}
+
+function nextRound(){
+if(phase!=='end')return;
+chooser=chooser%2===leader?chooser:(chooser+1)%4;
+round();
+}
+</script>
+</body>
+</html>
