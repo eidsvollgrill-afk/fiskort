@@ -440,6 +440,23 @@ ${shuffleAllowed ? '<button id="shuffleButton">Shuffle Cards</button>' : ''}
       <h3>Player 4 - ${room.players?.[3] ? "Connected" : "Waiting..."}</h3>
       <button onclick="location.reload()">Leave Room</button>
     `;
+    const shuffleButton = lobby.querySelector("#shuffleButton");
+
+if (shuffleButton) {
+  shuffleButton.onclick = async () => {
+    shuffleButton.disabled = true;
+    try {
+      await set(
+        ref(db, "rooms/" + code + "/shuffleCount"),
+        shuffleCount + 1
+      );
+    } catch (error) {
+      alert(error.message);
+      shuffleButton.disabled = false;
+    }
+  };
+}
+    
   }, (error) => {
     lobby.textContent = error.message;
   });
