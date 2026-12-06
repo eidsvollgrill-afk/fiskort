@@ -368,6 +368,23 @@ function canShuffle(lastResult, shuffleCount) {
          lastResult === "13-0" ||
          shuffleCount < 1;
 }
+  function drawForTrump() {
+  const deck = shuffleCards(createOnlineDeck());
+  const drawn = deck.slice(0, 4);
+  const ranks = ["2", "3", "4", "5", "6", "7",
+                 "8", "9", "10", "J", "Q", "K", "A"];
+
+  let chooser = 0;
+
+  for (let i = 1; i < 4; i++) {
+    if (ranks.indexOf(drawn[i].rank) >
+        ranks.indexOf(drawn[chooser].rank)) {
+      chooser = i;
+    }
+  }
+
+  return { drawn, chooser };
+}
   function getDealer(chooser) {
   return (chooser + 1) % 4;
 }
@@ -395,6 +412,12 @@ const allReady = playerCount === 4;
 ];
 
 const myPlayer = playerIds.indexOf(user.user.uid);
+    if (allReady && myPlayer === 0 && room.chooser == null) {
+  const draw = drawForTrump();
+
+  set(ref(db, "rooms/" + code + "/chooser"), draw.chooser)
+    .catch(error => alert(error.message));
+}
     const chooser = room.chooser ?? null;
 const dealer = chooser === null ? null : getDealer(chooser);
 const shuffleCount = room.shuffleCount || 0;
