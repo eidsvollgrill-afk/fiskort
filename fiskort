@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiskort</title>
+<style>
+body {
+  background: #103e30;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 40px 20px;
+}
+h1 {
+  color: gold;
+  font-size: 48px;
+}
+.cards {
+  font-size: 65px;
+  margin: 30px 0;
+}
+button {
+  display: block;
+  width: 100%;
+  max-width: 350px;
+  margin: 15px auto;
+  padding: 18px;
+  background: gold;
+  color: #103e30;
+  border: none;
+  border-radius: 12px;
+  font-size: 20px;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<h1>FISKORT</h1>
+<div class="cards">♠️ ♥️ ♣️ ♦️</div>
+<p>4 Players | 2 Teams | 52 Cards</p>
+
+<button onclick="soon()">Play Online</button>
+<button onclick="soon()">Play with Friends</button>
+<button onclick="soon()">Play Against Computer</button>
+<button onclick="soon()">Game Rules</button>
+
+<script>
+function soon() {
+  alert("Coming soon!");
+}
+</script>
+
+</body>
+</html>
