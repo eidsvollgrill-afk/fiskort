@@ -341,6 +341,25 @@ try {
   const auth = getAuth(app);
   const user = await signInAnonymously(auth);
   const db = getDatabase(app);
+  const roomButton = document.createElement("button");
+roomButton.textContent = "Create Room";
+document.getElementById("menu").appendChild(roomButton);
+
+roomButton.onclick = async () => {
+  roomButton.disabled = true;
+  try {
+    const code = crypto.randomUUID();
+    await set(ref(db, "rooms/" + code), {
+      owner: user.user.uid,
+      createdAt: Date.now()
+    });
+    alert("Room code: " + code);
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    roomButton.disabled = false;
+  }
+};
   const test = ref(db, "connectionTests/" + user.user.uid);
   await set(test, true);
   const result = await get(test);
