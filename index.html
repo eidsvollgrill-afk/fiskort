@@ -407,6 +407,8 @@ const shuffleAllowed = dealer !== null &&
       <h1>Private Room</h1>
       <h2>${playerCount}/4 Players</h2>
       <p>You are Player ${myPlayer + 1}</p>
+      <p>Dealer: ${dealer === null ? "Not selected" : "Player " + (dealer + 1)}</p>
+${shuffleAllowed ? '<button id="shuffleButton">Shuffle Cards</button>' : ''}
 <p>${allReady ? "All players ready!" : "Waiting for players..."}</p>
       <p>Room code: ${code}</p>
       <h3>Player 1 - Host</h3>
