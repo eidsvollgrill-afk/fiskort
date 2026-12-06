@@ -368,6 +368,14 @@ function canShuffle(lastResult, shuffleCount) {
          lastResult === "13-0" ||
          shuffleCount < 1;
 }
+  function getDealer(chooser) {
+  return (chooser + 1) % 4;
+}
+
+function canPlayerShuffle(myPlayer, dealer, lastResult, shuffleCount) {
+  return myPlayer === dealer &&
+         canShuffle(lastResult, shuffleCount);
+}
   function showRoom(code) {
   document.getElementById("menu").style.display = "none";
 
