@@ -389,13 +389,10 @@ joinButton.onclick = async () => {
         );
         alert("You joined the room!");
         return;
-      } catch (error) {
-        if (error.code !== "PERMISSION_DENIED") {
-          throw error;
-        }
-      }
+} catch (error) {
+  alert("Slot " + slot + ": " + error.message);
     }
-
+}
     alert("Room is full, unavailable or already joined.");
   } catch (error) {
     alert(error.message);
