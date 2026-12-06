@@ -6,52 +6,179 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fiskort</title>
 <style>
-body {
-  background: #103e30;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 40px 20px;
-}
-h1 {
-  color: gold;
-  font-size: 48px;
-}
-.cards {
-  font-size: 65px;
-  margin: 30px 0;
-}
-button {
-  display: block;
-  width: 100%;
-  max-width: 350px;
-  margin: 15px auto;
-  padding: 18px;
-  background: gold;
-  color: #103e30;
-  border: none;
-  border-radius: 12px;
-  font-size: 20px;
-  font-weight: bold;
-}
+*{box-sizing:border-box}
+body{background:#103e30;color:white;font-family:Arial;text-align:center;margin:0;padding:15px}
+h1{color:gold;font-size:38px}
+button{background:gold;color:#103e30;border:0;border-radius:9px;padding:14px;margin:5px;font-weight:bold;font-size:16px}
+#table{background:#205942;border:2px solid #b99b54;border-radius:70px;padding:25px 5px;min-height:230px;margin:20px 0}
+.card{display:inline-flex;flex-direction:column;justify-content:center;background:white;color:black;width:43px;height:65px;border-radius:6px;border:1px solid #aaa;margin:3px;padding:3px;font-size:19px}
+.red{color:#c21e25}
+.card:disabled{opacity:.45}
+#hand{display:flex;flex-wrap:wrap;justify-content:center}
+#score{background:#205942;padding:15px;border-radius:12px}
 </style>
 </head>
 <body>
-
 <h1>FISKORT</h1>
-<div class="cards">♠️ ♥️ ♣️ ♦️</div>
-<p>4 Players | 2 Teams | 52 Cards</p>
-
-<button onclick="soon()">Play Online</button>
-<button onclick="soon()">Play with Friends</button>
-<button onclick="soon()">Play Against Computer</button>
-<button onclick="soon()">Game Rules</button>
-
+<div id="menu">
+<p>♠ ♥ ♣ ♦</p>
+<p>4 Players | 2 Teams</p>
+<button onclick="start()">Play Against Computer</button>
+<button onclick="alert('Online multiplayer is not ready yet.')">Play Online</button>
+</div>
+<div id="game" hidden>
+<div id="score"></div>
+<p id="trump"></p>
+<div id="table">
+<p>Partner</p>
+<p>Opponent 1　　Opponent 2</p>
+<div id="played"></div>
+</div>
+<p id="status"></p>
+<div id="choices"></div>
+<div id="hand"></div>
+<button onclick="start()">New Game</button>
+<button onclick="location.reload()">Main Menu</button>
+</div>
 <script>
-function soon() {
-  alert("Coming soon!");
+const suits=['♠','♥','♣','♦'];
+const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const names=['You','Opponent 1','Partner','Opponent 2'];
+let hands,deck,trump,turn,trick,score,phase,timer;
+let round=0;
+const el=id=>document.getElementById(id);
+
+function start(){
+clearTimeout(timer);
+round++;
+deck=[];
+for(let s of suits){
+ranks.forEach((r,i)=>deck.push({s,r,v:i+2}));
+}
+for(let i=deck.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[deck[i],deck[j]]=[deck[j],deck[i]];
+}
+hands=[deck.splice(0,5),[],[],[]];
+score=[0,0];
+trick=[];
+trump='';
+turn=0;
+phase='choose';
+el('menu').hidden=true;
+el('game').hidden=false;
+el('played').innerHTML='';
+el('status').textContent='Choose trump from your first 5 cards';
+el('choices').innerHTML=suits.map(s=>
+`<button onclick="choose('${s}')">${s}</button>`).join('');
+render();
+}
+
+function choose(s){
+if(phase!=='choose')return;
+trump=s;
+hands[0].push(...deck.splice(0,8));
+for(let i=1;i<4;i++)hands[i]=deck.splice(0,13);
+el('choices').innerHTML='';
+phase='play';
+render();
+next();
+}
+
+function legal(p,c){
+if(!trick.length)return true;
+let lead=trick[0].c.s;
+return c.s===lead||!hands[p].some(x=>x.s===lead);
+}
+
+function render(){
+el('score').textContent='Your Team: '+score[0]+' | Opponents: '+score[1];
+el('trump').textContent='Trump: '+(trump||'Not selected');
+el('hand').innerHTML=hands[0].map((c,i)=>{
+let red=c.s==='♥'||c.s==='♦';
+let disabled=phase!=='play'||turn!==0||!legal(0,c);
+return `<button class="card ${red?'red':''}" onclick="play(0,${i})" ${disabled?'disabled':''}>${c.r}<br>${c.s}</button>`;
+}).join('');
+}
+
+function play(p,i){
+if(phase!=='play'||p!==turn)return;
+let c=hands[p][i];
+if(!c||!legal(p,c))return;
+hands[p].splice(i,1);
+trick.push({p,c});
+el('played').innerHTML=trick.map(x=>
+`<span class="card ${['♥','♦'].includes(x.c.s)?'red':''}">${x.c.r}<br>${x.c.s}</span>`
+).join('');
+if(trick.length===4){
+phase='wait';
+render();
+timer=setTimeout(finishTrick,900);
+}else{
+turn=(turn+1)%4;
+render();
+next();
+}
+}
+
+function next(){
+if(phase!=='play')return;
+el('status').textContent=names[turn]+"'s turn";
+render();
+if(turn!==0){
+let p=turn;
+timer=setTimeout(()=>{
+let options=hands[p].map((c,i)=>({c,i}))
+.filter(x=>legal(p,x.c));
+options.sort((a,b)=>a.c.v-b.c.v);
+if(options.length)play(p,options[0].i);
+},650);
+}
+}
+
+function finishTrick(){
+let lead=trick[0].c.s;
+function power(c){
+return c.v+(c.s===trump?100:c.s===lead?50:-100);
+}
+let winner=trick.reduce((a,b)=>
+power(b.c)>power(a.c)?b:a);
+score[winner.p%2]++;
+turn=winner.p;
+trick=[];
+el('played').innerHTML='';
+render();
+if(score[0]+score[1]===13){
+phase='end';
+el('status').textContent='Final result: '+score.join(' - ');
+render();
+return;
+}
+if(score[0]===7&&score[1]===0||
+score[1]===7&&score[0]===0){
+phase='decision';
+el('status').textContent='7–0! Continue the last six tricks?';
+el('choices').innerHTML=
+'<button onclick="resume()">Continue</button><button onclick="stop()">Finish</button>';
+render();
+return;
+}
+phase='play';
+next();
+}
+
+function resume(){
+el('choices').innerHTML='';
+phase='play';
+next();
+}
+
+function stop(){
+phase='end';
+el('choices').innerHTML='';
+el('status').textContent='Round finished: '+score.join(' - ');
+render();
 }
 </script>
-
 </body>
 </html>
