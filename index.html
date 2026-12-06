@@ -395,6 +395,12 @@ const allReady = playerCount === 4;
 ];
 
 const myPlayer = playerIds.indexOf(user.user.uid);
+    const chooser = room.chooser ?? null;
+const dealer = chooser === null ? null : getDealer(chooser);
+const shuffleCount = room.shuffleCount || 0;
+const lastResult = room.lastResult || "";
+const shuffleAllowed = dealer !== null &&
+  canPlayerShuffle(myPlayer, dealer, lastResult, shuffleCount);
     
 
     lobby.innerHTML = `
