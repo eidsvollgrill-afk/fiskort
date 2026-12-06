@@ -319,6 +319,39 @@ if(phase!=='end')return;
 chooser=chooser%2===leader?chooser:(chooser+1)%4;
 round();
 }
+</script> 
+  <script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDiWOJcLyNatLOuH1dawePdZPHC35RO0Q4",
+  authDomain: "fiskort-177c4.firebaseapp.com",
+  projectId: "fiskort-177c4",
+  databaseURL: "https://fiskort-177c4-default-rtdb.europe-west1.firebasedatabase.app",
+  appId: "1:577672988272:web:941d1377766bbcff27d6b5"
+});
+
+const status = document.createElement("p");
+status.textContent = "Connecting to Firebase...";
+document.body.appendChild(status);
+
+try {
+  const auth = getAuth(app);
+  const user = await signInAnonymously(auth);
+  const db = getDatabase(app);
+  const test = ref(db, "connectionTests/" + user.user.uid);
+  await set(test, true);
+  const result = await get(test);
+  status.textContent = result.val() === true
+    ? "Firebase connected successfully!"
+    : "Connection test failed";
+  status.style.color = "lightgreen";
+} catch (error) {
+  status.textContent = "Firebase error: " + error.message;
+  status.style.color = "red";
+}
 </script>
 </body>
 </html>
