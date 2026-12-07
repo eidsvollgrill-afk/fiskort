@@ -323,7 +323,7 @@ round();
   <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { getDatabase, ref, set, get, onValue update } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyDiWOJcLyNatLOuH1dawePdZPHC35RO0Q4",
@@ -447,10 +447,10 @@ if (shuffleButton) {
     shuffleButton.disabled = true;
     try {
       const shuffledDeck = shuffleCards(createOnlineDeck());
-      await set(
-        ref(db, "rooms/" + code + "/shuffleCount"),
-        shuffleCount + 1
-      );
+      await update(ref(db), {
+  ["privateDecks/" + code]: shuffledDeck,
+  ["rooms/" + code + "/shuffleCount"]: shuffleCount + 1
+});
     } catch (error) {
       alert(error.message);
       shuffleButton.disabled = false;
