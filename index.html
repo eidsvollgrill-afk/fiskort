@@ -354,7 +354,12 @@ try {
   }
   return deck;
 }
-
+function dealFirstFive(deck) {
+  return {
+    hand: deck.slice(0, 5),
+    remainingDeck: deck.slice(5)
+  };
+}
 function shuffleCards(deck) {
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
