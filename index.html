@@ -355,6 +355,16 @@ try {
   return deck;
 }
 function dealFirstFive(deck) {
+  async function saveFirstHand(code, chooserUid, deck) {
+  const result = dealFirstFive(deck);
+
+  await set(
+    ref(db, "privateHands/" + code + "/" + chooserUid),
+    result.hand
+  );
+
+  return result.remainingDeck;
+}
   return {
     hand: deck.slice(0, 5),
     remainingDeck: deck.slice(5)
